@@ -61,3 +61,48 @@ input[type="text"] { font: inherit; font-size: 16px; width: 100%; max-width: 360
 .empty { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; color: var(--mute); }
 
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+
+/* Top bar + profile switcher */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 960px; margin: 0 auto; padding: 14px max(4vw, 16px); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; }
+.profile { position: relative; }
+.who-btn { font: inherit; font-weight: 600; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 4px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--line); color: var(--ink); font-weight: 800; font-size: 14px; flex: none; }
+.avatar.on { background: var(--em); color: #fff; }
+.menu { position: absolute; right: 0; top: calc(100% + 8px); width: 260px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 12px 32px rgb(0 0 0 / .14); z-index: 20; }
+.menu-h { font-size: 13px; color: var(--mute); margin: 4px 8px 6px; }
+.menu button, .menu-link { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; width: 100%; padding: 8px; border-radius: 10px; cursor: pointer; font-weight: 600; min-height: 44px; }
+.menu button small { grid-column: 2; font-weight: 400; font-size: 13px; color: var(--mute); margin-top: -4px; }
+.menu button .avatar { grid-row: span 2; }
+.menu button[aria-checked="true"] { background: var(--card); outline: 2px solid var(--em); outline-offset: -2px; }
+.menu-link { display: flex; color: var(--ink); text-decoration: none; font-weight: 600; }
+.menu button:hover, .menu-link:hover { background: var(--card); }
+.menu button:focus-visible, .menu-link:focus-visible { outline: 3px solid var(--emd); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .4); display: grid; place-items: center; padding: 16px; z-index: 30; }
+.dialog { width: min(420px, 100%); background: var(--bg); border-radius: 18px; padding: 22px; box-shadow: 0 20px 50px rgb(0 0 0 / .25); }
+input[type="password"], input[type="date"], input[type="number"] { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+
+/* Counter list */
+.cards { display: grid; gap: 12px; margin-top: 18px; }
+.card { display: block; border: 2px solid var(--line); border-radius: 16px; padding: 16px 18px; background: var(--card); color: var(--ink); text-decoration: none; }
+a.card:hover { border-color: var(--em); }
+.card h3 { margin: 0 0 2px; font-size: 20px; line-height: 1.2; }
+.card .best { margin-top: 8px; font-weight: 600; color: var(--emd); }
+.back { display: inline-block; margin-bottom: 14px; color: var(--mute); text-decoration: none; font-size: 14px; }
+.back:hover { color: var(--ink); }
+
+/* Admin */
+.panel { border: 2px solid var(--line); border-radius: 16px; padding: 18px; margin: 18px 0; }
+.fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, .8fr); gap: 12px; align-items: end; }
+.fields input[type="text"] { max-width: none; }
+.admin-row { border-top: 1px solid var(--line); padding: 16px 0; }
+.admin-row:first-of-type { border-top: 0; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.btn.sm { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.btn.danger { background: #c62f45; }
+.btn.danger.ghost { background: transparent; color: #c62f45; border-color: currentColor; }
+.ok { color: var(--emd); font-size: 14px; }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--pink); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+@media (max-width: 600px) { .fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fields .f-name { grid-column: 1 / -1; } }
+a.btn { text-decoration: none; display: inline-grid; place-items: center; }

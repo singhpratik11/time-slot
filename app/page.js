@@ -1,387 +1,84 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PARTS, upcomingDays, slotKey, rangeLabel, hourLabel, voterId } from "@/lib/slots";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { pollDays, dateRangeLabel, tally, rangeLabel } from "@/lib/slots";
+import { useAdmin, openLogin } from "./components/useAdmin";
 
-const STEPS = [
-  ["home", "Consensus"],
-  ["name", "Name"],
-  ["day", "Day"],
-  ["part", "Time of day"],
-  ["slot", "Hours"],
-];
-const POLL_MS = 5000;
-const ME_KEY = "mtg-me";
+export default function Home() {
+  const [polls, setPolls] = useState(null);
+  const [err, setErr] = useState("");
+  const { admin } = useAdmin();
 
-export default function Page() {
-  const [days, setDays] = useState([]); // computed on the client so dates use the viewer's timezone
-  const [votes, setVotes] = useState({});
-  const [loaded, setLoaded] = useState(false);
-  const [loadErr, setLoadErr] = useState("");
-  const [view, setView] = useState("home");
-  const [name, setName] = useState("");
-  const [nameInput, setNameInput] = useState("");
-  const [nameErr, setNameErr] = useState("");
-  const [mine, setMine] = useState(() => new Set());
-  const [day, setDay] = useState(null);
-  const [part, setPart] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [saveErr, setSaveErr] = useState("");
-  const headRef = useRef(null);
-
-  // Restore this browser's name and unsaved picks.
   useEffect(() => {
-    setDays(upcomingDays());
-    try {
-      const s = JSON.parse(localStorage.getItem(ME_KEY) || "null");
-      if (s) {
-        setName(s.name || "");
-        setMine(new Set(s.slots || []));
+    let live = true;
+    const load = async () => {
+      try {
+        const r = await fetch("/api/polls", { cache: "no-store" });
+        if (!r.ok) throw new Error();
+        const j = await r.json();
+        if (live) {
+          setPolls(j.polls || []);
+          setErr("");
+        }
+      } catch {
+        if (live) setErr("Can't reach the server right now. Retrying…");
       }
-    } catch {}
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(ME_KEY, JSON.stringify({ name, slots: [...mine] }));
-    } catch {}
-  }, [name, mine]);
-
-  const load = useCallback(async () => {
-    try {
-      const r = await fetch("/api/votes", { cache: "no-store" });
-      if (!r.ok) throw new Error();
-      const j = await r.json();
-      setVotes(j.votes || {});
-      setLoadErr("");
-    } catch {
-      setLoadErr("Can't reach the server right now. Retrying…");
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
-
-  useEffect(() => {
+    };
     load();
-    const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
-  }, [load]);
-
-  useEffect(() => {
-    headRef.current?.focus({ preventScroll: true });
-  }, [view]);
-
-  const dayIds = useMemo(() => new Set(days.map((d) => d.id)), [days]);
-  const { counts, who } = useMemo(() => {
-    const counts = {}, who = {};
-    for (const v of Object.values(votes)) {
-      for (const k of v.slots || []) {
-        if (!dayIds.has(k.slice(0, 10))) continue;
-        counts[k] = (counts[k] || 0) + 1;
-        (who[k] ||= []).push(v.name);
-      }
-    }
-    return { counts, who };
-  }, [votes, dayIds]);
-
-  const people = Object.values(votes).filter((v) => (v.slots || []).some((k) => dayIds.has(k.slice(0, 10)))).length;
-  const ranked = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
-  const best = ranked[0];
-  const max = Math.max(1, ...Object.values(counts));
-  const savedMine = new Set(votes[voterId(name)]?.slots || []);
-  const slotText = (k) => {
-    const d = days.find((x) => x.id === k.slice(0, 10));
-    return `${d ? d.short : k.slice(0, 10)} ${rangeLabel(+k.slice(11))}`;
-  };
-
-  const toggle = (k) =>
-    setMine((s) => {
-      const n = new Set(s);
-      n.has(k) ? n.delete(k) : n.add(k);
-      return n;
-    });
-
-  const submitName = () => {
-    const v = nameInput.trim();
-    if (!v) return setNameErr("Add your name so others can see who is free.");
-    if (voterId(v) !== voterId(name)) setMine(new Set(votes[voterId(v)]?.slots || []));
-    setName(v);
-    setNameErr("");
-    setView("day");
-  };
-
-  const save = async () => {
-    setSaving(true);
-    setSaveErr("");
-    try {
-      // Only keep picks inside the current window.
-      const slots = [...mine].filter((k) => dayIds.has(k.slice(0, 10)));
-      const r = await fetch("/api/votes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slots }),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error);
-      setVotes(j.votes || {});
-      setView("home");
-    } catch (e) {
-      setSaveErr(`${e.message || "Your picks could not be saved just now."} They're kept here; try Save again.`);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const stepIdx = STEPS.findIndex(([id]) => id === view);
-  const curDay = days.find((d) => d.id === day);
-  const curPart = PARTS.find((p) => p.id === part);
-  const countIn = (pred) => [...mine].filter(pred).length;
+    const t = setInterval(load, 10000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, []);
 
   return (
     <main className="wrap">
-      <h1>When should we meet?</h1>
-      <p className="mute">
-        Pick the hours that work for you over the next {days.length || 2} days. Everyone&apos;s picks add up to the
-        consensus below.
-      </p>
-      <ol className="steps">
-        {STEPS.map(([id, label], i) => (
-          <li key={id} className={i === stepIdx ? "on" : i < stepIdx ? "done" : ""}>
-            {label}
-          </li>
-        ))}
-      </ol>
+      <h1>Pick a counter</h1>
+      <p className="mute">Each counter is one meeting to schedule. Open one to add the hours that work for you.</p>
 
-      {view === "home" && (
-        <section>
-          <h2 ref={headRef} tabIndex={-1} style={{ position: "absolute", left: -9999 }}>
-            Consensus
-          </h2>
-          <div className="hero">
-            {!loaded ? (
-              <>
-                <div className="k">Loading the latest picks…</div>
-                <div className="big">&nbsp;</div>
-              </>
-            ) : best ? (
-              <>
-                <div className="k">
-                  Current best time · {counts[best]} of {people} {people === 1 ? "person" : "people"} free
-                </div>
-                <div className="big">{slotText(best)}</div>
-                <div className="who">{who[best].join(", ")}</div>
-              </>
-            ) : (
-              <>
-                <div className="k">No consensus yet</div>
-                <div className="big">Be the first</div>
-                <div className="who">Add your hours to start the count.</div>
-              </>
-            )}
-          </div>
+      {polls === null && !err && <p className="mute">Loading counters…</p>}
+      {err && <p className="err">{err}</p>}
 
-          {loaded && !ranked.length && (
-            <div className="empty">
-              Nobody has picked a time yet. The best slot will appear here as soon as someone does.
-            </div>
+      {polls?.length === 0 && (
+        <div className="empty" style={{ marginTop: 18 }}>
+          <p>No counters yet.</p>
+          {admin ? (
+            <Link className="btn" href="/admin" style={{ display: "inline-grid", placeItems: "center" }}>
+              Create a counter
+            </Link>
+          ) : (
+            <button className="btn ghost" onClick={openLogin}>
+              Switch to admin to create one
+            </button>
           )}
-          {ranked.length > 0 &&
-            days.map((d) => {
-              const rows = ranked.filter((k) => k.startsWith(d.id)).sort();
-              return (
-                <div key={d.id}>
-                  <div className="day">
-                    {d.weekday}, {d.date}
-                  </div>
-                  {!rows.length && <p className="mute small">No picks yet.</p>}
-                  {rows.map((k) => (
-                    <div key={k} className={`row${savedMine.has(k) ? " mine" : ""}`} title={who[k].join(", ")}>
-                      <span className="t">{rangeLabel(+k.slice(11))}</span>
-                      <span className="bar">
-                        <i style={{ width: `${(counts[k] / max) * 100}%` }} />
-                      </span>
-                      <span className="n">{counts[k]}</span>
-                    </div>
-                  ))}
+        </div>
+      )}
+
+      {polls?.length > 0 && (
+        <div className="cards">
+          {polls.map((p) => {
+            const days = pollDays(p.startDate, p.days);
+            const t = tally(p.votes, new Set(days.map((d) => d.id)));
+            const best = t.ranked[0];
+            const bestDay = best && days.find((d) => d.id === best.slice(0, 10));
+            return (
+              <Link key={p.id} href={`/c/${p.id}`} className="card">
+                <h3>{p.name}</h3>
+                <div className="mute small">
+                  {dateRangeLabel(p.startDate, p.days)} · {t.people} {t.people === 1 ? "person" : "people"} voted
                 </div>
-              );
-            })}
-
-          <div className="actions">
-            <button
-              className="btn"
-              onClick={() => {
-                setNameInput(name);
-                setView("name");
-              }}
-            >
-              {savedMine.size ? "Change my availability" : "Add my availability"}
-            </button>
-          </div>
-        </section>
+                <div className="best">
+                  {best
+                    ? `Best so far: ${bestDay.short} ${rangeLabel(+best.slice(11))} (${t.counts[best]} free)`
+                    : "No picks yet"}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       )}
-
-      {view === "name" && (
-        <section>
-          <h2 ref={headRef} tabIndex={-1}>
-            Who are you?
-          </h2>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitName();
-            }}
-          >
-            <label htmlFor="nm">Your name</label>
-            <input
-              id="nm"
-              type="text"
-              autoComplete="name"
-              maxLength={40}
-              autoFocus
-              value={nameInput}
-              onChange={(e) => {
-                setNameInput(e.target.value);
-                setNameErr("");
-              }}
-            />
-            <div className="err">{nameErr}</div>
-            <div className="actions">
-              <button type="button" className="btn ghost" onClick={() => setView("home")}>
-                Back
-              </button>
-              <button type="submit" className="btn">
-                Continue
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      {view === "day" && (
-        <section>
-          <h2 ref={headRef} tabIndex={-1}>
-            Which day works?
-          </h2>
-          <div className="grid">
-            {days.map((d) => {
-              const n = countIn((k) => k.startsWith(d.id));
-              return (
-                <button
-                  key={d.id}
-                  className="opt"
-                  aria-pressed={day === d.id}
-                  onClick={() => {
-                    setDay(d.id);
-                    setPart(null);
-                    setView("part");
-                  }}
-                >
-                  <b>{d.weekday}</b>
-                  <span>
-                    {d.date}
-                    {n ? ` · ${n} picked` : ""}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="actions">
-            <button className="btn ghost" onClick={() => setView("name")}>
-              Back
-            </button>
-          </div>
-        </section>
-      )}
-
-      {view === "part" && curDay && (
-        <section>
-          <h2 ref={headRef} tabIndex={-1}>
-            {curDay.weekday}: what time of day?
-          </h2>
-          <div className="grid">
-            {PARTS.map((p) => {
-              const n = countIn((k) => k.startsWith(day) && +k.slice(11) >= p.from && +k.slice(11) < p.to);
-              return (
-                <button
-                  key={p.id}
-                  className="opt"
-                  aria-pressed={part === p.id}
-                  onClick={() => {
-                    setPart(p.id);
-                    setView("slot");
-                  }}
-                >
-                  <b>{p.name}</b>
-                  <span>
-                    {hourLabel(p.from)}–{hourLabel(p.to)}
-                    {n ? ` · ${n} picked` : ""}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="actions">
-            <button className="btn ghost" onClick={() => setView("day")}>
-              Back
-            </button>
-          </div>
-        </section>
-      )}
-
-      {view === "slot" && curDay && curPart && (
-        <section>
-          <h2 ref={headRef} tabIndex={-1}>
-            {curDay.weekday} {curPart.name.toLowerCase()}: pick your hours
-          </h2>
-          <p className="mute small">Tap every hour you can make. Tap again to remove it.</p>
-          <div className="grid">
-            {Array.from({ length: curPart.to - curPart.from }, (_, i) => curPart.from + i).map((h) => {
-              const k = slotKey(day, h);
-              const n = counts[k] || 0;
-              return (
-                <button key={k} className="opt" aria-pressed={mine.has(k)} onClick={() => toggle(k)}>
-                  <b>{rangeLabel(h)}</b>
-                  <span>{n ? `${n} free so far` : "No one yet"}</span>
-                </button>
-              );
-            })}
-          </div>
-          {mine.size > 0 && (
-            <>
-              <p className="small mute" style={{ marginTop: 16 }}>
-                Your picks ({mine.size})
-              </p>
-              <div className="chips">
-                {[...mine].sort().map((k) => (
-                  <span key={k} className="chip">
-                    {slotText(k)}
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
-          <div className="actions">
-            <button className="btn ghost" onClick={() => setView("part")}>
-              Back
-            </button>
-            <button className="btn ghost" onClick={() => setView("day")}>
-              Add another time
-            </button>
-            <button className="btn" onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save my availability"}
-            </button>
-          </div>
-          <div className="err">{saveErr}</div>
-        </section>
-      )}
-
-      <p className="status">
-        {loadErr ||
-          (loaded
-            ? `${people} ${people === 1 ? "person has" : "people have"} voted. Updates every few seconds.`
-            : "Connecting…")}
-      </p>
     </main>
   );
 }

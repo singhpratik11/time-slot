@@ -1,8 +1,9 @@
 import "./globals.css";
+import Header from "./components/Header";
 
 export const metadata = {
-  title: "Meeting time picker",
-  description: "Pick the hours that work for you; see the group's best time.",
+  title: "Time slot",
+  description: "Group meeting-time counters: everyone picks the hours that work, and the best slot rises to the top.",
 };
 
 export const viewport = { width: "device-width", initialScale: 1 };
@@ -18,7 +19,10 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <Header />
+        {children}
+      </body>
     </html>
   );
 }
