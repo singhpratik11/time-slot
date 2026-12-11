@@ -40,6 +40,8 @@ Locally, counters and votes are saved to `.data/db.json`. Delete that file to st
 4. Under **Settings → Environment Variables**, add `ADMIN_PASSWORD` (your own password) and optionally `ADMIN_SECRET` (any long random string).
 5. Redeploy so the new variables take effect.
 
+Already have an Upstash Redis database from another project? You can connect that one instead: every key this app writes starts with `timeslot:`, so it won't touch the other project's data. They share the database's free-tier limits (requests and storage).
+
 To use your Upstash database locally too, copy `.env.example` to `.env.local` and fill in the two values.
 
 ## Where to change things
