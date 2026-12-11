@@ -12,7 +12,7 @@ async function api(path, opts = {}) {
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+  if (!r.ok) throw new Error(j.error || `The server returned an error (${r.status}). Check the server logs, then try again.`);
   return j;
 }
 
@@ -142,6 +142,7 @@ function CounterRow({ p, onChanged }) {
 export default function AdminPage() {
   const { admin } = useAdmin();
   const [polls, setPolls] = useState(null);
+  const [storage, setStorage] = useState(null);
   const [draft, setDraft] = useState({ name: "", startDate: "", days: 2 });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,7 +151,9 @@ export default function AdminPage() {
 
   const load = useCallback(async () => {
     try {
-      setPolls((await api("/api/polls")).polls || []);
+      const j = await api("/api/polls");
+      setPolls(j.polls || []);
+      setStorage(j.storage || null);
     } catch (e) {
       setErr(e.message);
     }
@@ -188,6 +191,13 @@ export default function AdminPage() {
     <main className="wrap">
       <h1>Manage counters</h1>
       <p className="mute">Create a counter for each meeting you need to schedule, then share its link.</p>
+
+      {storage && !storage.ok && (
+        <div className="warn" role="alert">
+          <b>No database connected.</b> Counters and votes can&apos;t be saved on this deployment. In Vercel, open the
+          project&apos;s <b>Storage</b> tab, add <b>Upstash Redis</b>, connect it to this project, then redeploy.
+        </div>
+      )}
 
       <form className="panel" onSubmit={create}>
         <h2>New counter</h2>

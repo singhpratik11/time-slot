@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPoll, getVotes, savePoll, deletePoll, clearVotes } from "@/lib/store";
+import { getPoll, getVotes, savePoll, deletePoll, clearVotes, friendlyError } from "@/lib/store";
 import { isAdmin } from "@/lib/auth";
 import { validatePoll } from "@/lib/validate";
 
@@ -15,8 +15,17 @@ export async function GET(_req, { params }) {
 }
 
 // Edit name / dates, or { resetVotes: true } to clear every vote (admin only).
+const failed = (e) => (console.error(e), NextResponse.json({ error: friendlyError(e) }, { status: 500 }));
+
 export async function PATCH(req, { params }) {
   if (!(await isAdmin())) return adminsOnly();
+  try {
+    return await patch(req, params);
+  } catch (e) {
+    return failed(e);
+  }
+}
+async function patch(req, params) {
   const { id } = await params;
   const poll = await getPoll(id);
   if (!poll) return notFound();
@@ -35,6 +44,10 @@ export async function PATCH(req, { params }) {
 export async function DELETE(_req, { params }) {
   if (!(await isAdmin())) return adminsOnly();
   const { id } = await params;
-  await deletePoll(id);
+  try {
+    await deletePoll(id);
+  } catch (e) {
+    return failed(e);
+  }
   return NextResponse.json({ ok: true });
 }

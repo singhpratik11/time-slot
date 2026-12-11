@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listPolls, getVotes, savePoll, newId } from "@/lib/store";
+import { listPolls, getVotes, savePoll, newId, storageInfo, friendlyError } from "@/lib/store";
 import { isAdmin } from "@/lib/auth";
 import { validatePoll } from "@/lib/validate";
 
@@ -10,7 +10,7 @@ export async function GET() {
   try {
     const polls = await listPolls();
     const withVotes = await Promise.all(polls.map(async (p) => ({ ...p, votes: await getVotes(p.id) })));
-    return NextResponse.json({ polls: withVotes });
+    return NextResponse.json({ polls: withVotes, storage: storageInfo() });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Could not load counters." }, { status: 500 });
@@ -24,6 +24,11 @@ export async function POST(req) {
   const { value, error } = validatePoll(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
   const poll = { id: newId(value.name), ...value, createdAt: Date.now() };
-  await savePoll(poll);
+  try {
+    await savePoll(poll);
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: friendlyError(e) }, { status: 500 });
+  }
   return NextResponse.json({ poll }, { status: 201 });
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPoll, getVotes, setVote } from "@/lib/store";
+import { getPoll, getVotes, setVote, friendlyError } from "@/lib/store";
 import { SLOT_RE, voterId, pollDays } from "@/lib/slots";
 
 export async function POST(req, { params }) {
@@ -20,6 +20,6 @@ export async function POST(req, { params }) {
     return NextResponse.json({ ok: true, votes: await getVotes(id) });
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: "Could not save right now." }, { status: 500 });
+    return NextResponse.json({ error: friendlyError(e) }, { status: 500 });
   }
 }
