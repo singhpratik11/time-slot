@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #04140d);
+  --ink: light-dark(#0b0b0b, #eef6f1);
+  --mute: light-dark(#5b625e, #9db3a7);
+  --em: #00a86b;
+  --emd: light-dark(#007a4e, #3fd69c);
+  --pink: light-dark(#ffd6e0, #5a2735);
+  --line: light-dark(#e3e7e4, #1c3328);
+  --card: light-dark(#f6f8f7, #0a2117);
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Schibsted Grotesk", system-ui, sans-serif; overflow-x: clip; }
+.wrap { max-width: 720px; margin: 0 auto; padding: clamp(20px, 4vw, 48px) max(4vw, 16px) 64px; }
+h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.05; margin: 0 0 6px; font-weight: 800; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.2; margin: 0 0 14px; font-weight: 800; }
+h2:focus { outline: none; }
+p { margin: 0 0 12px; }
+.mute { color: var(--mute); }
+.small { font-size: 13px; }
+
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 22px; padding: 0; list-style: none; }
+.steps li { font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--mute); }
+.steps li.on { background: var(--em); border-color: var(--em); color: #fff; font-weight: 600; }
+.steps li.done { color: var(--emd); border-color: var(--emd); }
+
+.hero { background: var(--em); color: #fff; border-radius: 18px; padding: 22px 24px; margin-bottom: 18px; }
+.hero .k { font-size: 14px; opacity: .9; }
+.hero .big { font-size: clamp(30px, 7vw, 48px); font-weight: 800; line-height: 1.05; margin: 4px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero .who { font-size: 15px; opacity: .95; }
+
+.day { margin: 18px 0 6px; font-weight: 800; }
+.row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.2em; align-items: center; gap: 10px; padding: 5px 0; font-size: 15px; }
+.row .t { white-space: nowrap; }
+.row .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bar { height: 14px; background: var(--line); border-radius: 7px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--em); border-radius: 7px; transition: width .4s ease; }
+.row.mine .t { font-weight: 800; }
+.row.mine .bar { outline: 2px solid var(--pink); outline-offset: 1px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.opt { all: unset; box-sizing: border-box; cursor: pointer; border: 2px solid var(--line); border-radius: 14px; padding: 16px; min-height: 44px; background: var(--card); display: flex; flex-direction: column; gap: 2px; }
+.opt b { font-size: 20px; }
+.opt span { font-size: 14px; color: var(--mute); }
+.opt:hover { border-color: var(--em); }
+.opt:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--emd); outline-offset: 2px; }
+.opt[aria-pressed="true"] { background: var(--pink); border-color: var(--ink); }
+.opt[aria-pressed="true"] span { color: var(--ink); }
+
+.btn { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--em); color: #fff; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; align-items: center; }
+
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type="text"] { font: inherit; font-size: 16px; width: 100%; max-width: 360px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.err { color: #d03a4f; font-size: 14px; margin-top: 6px; min-height: 1.2em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.chip { background: var(--pink); border-radius: 99px; padding: 3px 10px; font-size: 13px; white-space: nowrap; }
+.status { font-size: 13px; color: var(--mute); margin-top: 28px; border-top: 1px solid var(--line); padding-top: 12px; }
+.empty { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; color: var(--mute); }
+
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
